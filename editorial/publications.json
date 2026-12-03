@@ -22,5 +22,11 @@
     "state": "published",
     "publishedAt": "2026-11-06",
     "reviewId": "email-protection-review-2-20261104"
+  },
+  {
+    "articleId": "005-photo-recovery",
+    "state": "published",
+    "publishedAt": "2026-12-07",
+    "reviewId": "photo-recovery-review-1-20261202"
   }
 ]
