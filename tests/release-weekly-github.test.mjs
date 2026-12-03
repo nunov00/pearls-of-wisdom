@@ -17,20 +17,29 @@ const candidate = { articleId: article.id, paths, hashes, cycle: '2026-11-10', h
 const comment = (id, body) => ({ id, body, user: { login: 'owner' }, created_at: 'same', updated_at: 'same' });
 const entry = (id, data) => comment(id, 'pearls-weekly ' + JSON.stringify({ pr: 1, ...data }));
 
-function fixture() {
+function fixture(rolling = false) {
+  const articleBytes = rolling ? JSON.stringify({ ...article, publishedAt: null }) : bytes.article;
+  const request = rolling ? { ...candidate, cycle: 'rolling-2026-12-09', publishedAt: null, reviewSlot: 4,
+    hashes: { ...hashes, article: digest(articleBytes) } } : candidate;
   const pr = { number: 1, state: 'open', changed_files: 5, base: { ref: 'main', sha: base },
     head: { sha: head, ref: 'weekly-article/example', repo: { full_name: 'owner/repo' } } };
   const files = [...recordPaths, ...Object.values(paths)];
   const afterReview = [...recordPaths];
-  const ledger = [entry(10, { type: 'review-request', candidate })];
+  const ledger = [entry(10, { type: 'review-request', candidate: request })];
+  if (rolling) {
+    pr.head.ref = 'rolling-article/2026-12-09/article';
+    ledger.unshift(entry(1, { type: 'outcome', key: '2026-12-01/outcome', outcome: 'published' }),
+      entry(2, { type: 'rolling-activation', firstDay: '2026-12-08' }));
+  }
   for (const [role, provider] of [['author', 'codex'], ['reviewer', 'claude']]) {
-    ledger.push(entry(ledger.length + 10, { ...candidate, type: 'receipt', requestId: 10, role, provider,
+    ledger.push(entry(ledger.length + 10, { ...request, ...(rolling && { meaningfulImprovement: 'none' }), type: 'receipt', requestId: 10, role, provider,
       runId: provider, decision: 'ready', articleScore: 9, coverScore: 9, findings: [] }));
   }
   const approvals = [comment(20, 'APPROVED · reviewer: Claude (Anthropic) · author: Codex (OpenAI) · commit ' + head)];
   const publication = { articleId: 'article', state: 'published', publishedAt: article.publishedAt, reviewId: 'review' };
+  if (rolling) Object.assign(publication, {cycle: request.cycle, publishedAt: '2026-12-12'});
   const review = { id: 'review', articleId: 'article', author: 'Codex (OpenAI)', reviewer: 'Claude (Anthropic)',
-    decision: 'ready', reviewedCommit: reviewed, articleSha256: hashes.article, correctionRounds: 0, findings: [],
+    decision: 'ready', reviewedCommit: reviewed, articleSha256: request.hashes.article, correctionRounds: 0, findings: [],
     illustrationSha256: { [paths.cover]: hashes.cover, [paths.shareCover]: hashes.shareCover } };
   const results = [];
   const errors = [];
@@ -48,17 +57,17 @@ function fixture() {
         getContent: async ({ path, ref }) => {
           if (path === 'src/content/articles') return response([{ name: 'article.yaml', path: paths.article }]);
           const asset = Object.keys(paths).find((key) => paths[key] === path);
-          const data = asset ? bytes[asset] : JSON.stringify(ref === base ? [] : [path === recordPaths[0] ? publication : review]);
+          const data = asset === 'article' ? articleBytes : asset ? bytes[asset] : JSON.stringify(ref === base ? [] : [path === recordPaths[0] ? publication : review]);
           return response({ type: 'file', encoding: 'base64', content: Buffer.from(data).toString('base64') });
         },
       },
     },
   };
-  const run = async (ledgerEvent = false) => {
-    const context = { repo: { owner: 'owner', repo: 'repo' }, ...(ledgerEvent ?
+  const run = async (ledgerEvent = false, dispatchDay) => {
+    const context = { repo: { owner: 'owner', repo: 'repo' }, ...(dispatchDay ? { eventName: 'workflow_dispatch', payload: { inputs: { pull_request: 1 } } } : ledgerEvent ?
       { eventName: 'issue_comment', payload: { issue: { number: 58 } } } :
       { eventName: 'pull_request_target', payload: { pull_request: { number: 1 } } }) };
-    await checkWeeklyPullRequest({ github, context, trustedBase: base, instant: new Date('2026-11-17T08:00Z'), core: { setFailed: (error) => errors.push(error) } });
+    await checkWeeklyPullRequest({ github, context, trustedBase: base, instant: new Date((dispatchDay ?? (rolling ? '2026-12-11' : '2026-11-17')) + 'T08:00Z'), core: { setFailed: (error) => errors.push(error) } });
     assert.equal(results.at(-1).head_sha, head);
     return results.at(-1).conclusion;
   };
@@ -123,3 +132,12 @@ for (const [name, mutate] of [
     assert.equal(f.errors.length, 1);
   });
 }
+
+test('rolling article qualifies on its fourth review and releases only on the verified date', async () => {
+  const f = fixture(true);
+  assert.equal(await f.run(), 'success');
+  assert.equal(await f.run(false, '2026-12-11'), 'failure');
+  assert.equal(await f.run(false, '2026-12-12'), 'success');
+  f.pr.head.ref = 'weekly-article/example';
+  assert.equal(await f.run(), 'failure');
+});

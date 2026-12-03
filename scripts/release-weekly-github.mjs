@@ -1,3 +1,4 @@
+import { rollingStart, rollingSelection } from './rolling-cycle.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'yaml';
 import { digest, validateRelease } from './release-policy.mjs';
@@ -17,14 +18,14 @@ export async function checkWeeklyPullRequest({ github, context, core, trustedBas
     const open = await github.paginate(github.rest.pulls.list, { ...repoArgs, state: 'open', base: 'main' });
     // Re-evaluate ordinary branches too, so deletion of their last request
     // cannot hide a previously bound release PR from the invalidation run.
-    for (const pr of open) await checkPullRequest(github, core, repoArgs, trustedBase, pr.number, instant);
+    for (const pr of open) await checkPullRequest(github, core, repoArgs, trustedBase, pr.number, instant, context.eventName);
     return;
   }
   const number = context.payload.pull_request?.number ?? context.payload.issue?.number ?? Number(context.payload.inputs?.pull_request);
-  await checkPullRequest(github, core, repoArgs, trustedBase, number, instant);
+  await checkPullRequest(github, core, repoArgs, trustedBase, number, instant, context.eventName);
 }
 
-async function checkPullRequest(github, core, repoArgs, trustedBase, number, instant) {
+async function checkPullRequest(github, core, repoArgs, trustedBase, number, instant, contextEvent) {
   const { owner, repo } = repoArgs;
   const { data: pr } = await github.rest.pulls.get({ ...repoArgs, pull_number: number });
   if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.head.repo?.full_name !== owner + '/' + repo) return;
@@ -116,7 +117,8 @@ async function checkPullRequest(github, core, repoArgs, trustedBase, number, ins
     if (!Array.isArray(files) || files.length >= 3000 || files.length !== pr.changed_files) {
       throw new Error('Cannot verify complete PR file list');
     }
-    const weeklyBranch = pr.head.ref.startsWith('weekly-article/');
+    const rollingBranch = pr.head.ref.startsWith('rolling-article/');
+    const weeklyBranch = rollingBranch || pr.head.ref.startsWith('weekly-article/');
     const recordChange = files.some(({ filename, previous_filename }) =>
       recordPaths.includes(filename) || recordPaths.includes(previous_filename));
     if (!weeklyBranch && !recordChange) {
@@ -142,6 +144,15 @@ async function checkPullRequest(github, core, repoArgs, trustedBase, number, ins
           !/^public\/figures\/[a-z0-9-]+\.(png|jpg)$/.test(candidate.paths.shareCover)) {
         throw new Error('Missing or invalid weekly review request');
       }
+      if (rollingBranch || candidate.cycle?.startsWith('rolling-')) {
+        const firstDay = rollingStart(entries);
+        const selected = rollingSelection(candidate.cycle);
+        const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(instant);
+        if (!firstDay || selected < firstDay || selected > now ||
+            pr.head.ref !== 'rolling-article/' + selected + '/' + candidate.articleId) {
+          throw new Error('Rolling release does not match its activation, branch or dispatch date');
+        }
+      }
       const receipts = entries.filter((entry) => entry.type === 'receipt' && entry.pr === number &&
         entry.requestId === request.commentId && entry.commentId > request.commentId);
       if (receipts.length !== 2 || receipts.some(({ runId }) => typeof runId !== 'string' || !runId.trim()) ||
@@ -166,8 +177,13 @@ async function checkPullRequest(github, core, repoArgs, trustedBase, number, ins
         path === candidate.paths.article && bytesById[candidate.articleId]?.equals(bytes.article))?.path;
       // This validates the intended date before release. Monday must verify the
       // actual Zurich date, cycle uniqueness and a fresh successful run.
-      const releaseSlot = { stage: 'release', cycle: candidate.cycle, date: candidate.publishedAt };
-      validateWeeklyRelease({ candidate, releaseSlot, bytes, receipts }, {
+      const date = rollingBranch ? records.publications.at(-1)?.publishedAt : candidate.publishedAt;
+      if (rollingBranch && contextEvent === 'workflow_dispatch' &&
+          date !== new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(instant)) {
+        throw new Error('Rolling release must be dispatched on its publication date');
+      }
+      const releaseSlot = { stage: 'release', cycle: candidate.cycle, date };
+      validateWeeklyRelease({ candidate: { ...candidate, publishedAt: date }, releaseSlot, bytes, receipts }, {
         ...records, articles, bytesById,
       }, articlePath, baseRecords, afterReview);
       summary = 'Verified exact-head editorial evidence and final release records';

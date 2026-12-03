@@ -1,3 +1,4 @@
+import { rollingStart, lastWeeklyCycle } from './rolling-cycle.mjs';
 import { readWeeklyLedger } from './release-weekly-ledger.mjs';
 import { weeklyReservationKey } from './release-weekly-policy.mjs';
 
@@ -21,6 +22,7 @@ export async function checkWeeklyClosure({ github, repo, instant = new Date(), d
   });
   const entries = readWeeklyLedger(comments, repo.owner);
   const activation = entries.filter(({ type }) => type === 'activation').at(-1);
+  if (rollingStart(entries) && cycle > lastWeeklyCycle) return 'daily production reconciles active article';
   if (!activation) return 'production inactive';
   weeklyReservationKey({ cycle: activation.firstCycle, stage: 'select', reviewSlot: 0 });
   if (cycle < activation.firstCycle) return 'no prior production cycle';
