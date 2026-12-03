@@ -1,5 +1,7 @@
 # Agent instructions
 
+The [daily production contract](docs/automation/daily-production.md) governs new selections after the 1 December weekly cycle and verified handover in #58.
+
 Read `PROJECT.md` (including available tools and cost limits) and `GOVERNANCE.md` before substantial work.
 
 - GitHub is the source of truth; document important decisions there, not only in chats.

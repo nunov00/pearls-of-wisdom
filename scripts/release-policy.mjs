@@ -1,3 +1,4 @@
+import { publicationDate } from './publication-date.mjs';
 import {createHash} from 'node:crypto';
 export const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export function validateRelease({articles,publications,reviews,bytesById,today}){
@@ -7,7 +8,8 @@ export function validateRelease({articles,publications,reviews,bytesById,today})
   if(!['published','withdrawn'].includes(p.state))throw new Error('Invalid publication state');
   const a=articles.find(a=>a.id===p.articleId);if(!a)throw new Error('Unknown publication article');
   if(p.state==='withdrawn')continue;
-  if(!a.publishedAt||a.publishedAt!==p.publishedAt||a.publishedAt>today)throw new Error('Missing, future or inconsistent publication date');
+  const date=publicationDate(a,p);
+  if(!date||date!==p.publishedAt||date>today)throw new Error('Missing, future or inconsistent publication date');
   const review=reviews.find(r=>r.id===p.reviewId);
   if(!review||review.articleId!==a.id||review.decision!=='ready')throw new Error('Independent review required');
   if(!review.author||!review.reviewer||review.author===review.reviewer)throw new Error('Self-review cannot authorise publication');

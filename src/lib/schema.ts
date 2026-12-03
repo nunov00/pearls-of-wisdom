@@ -28,7 +28,7 @@ export const articleSchema=z.object({
  }
  for(const c of a.claims)for(const s of c.sourceIds)if(!ss.has(s))issue(`Unknown source ${s}`);
  if(new Set(a.summary.recommendationIds).size!==a.recommendations.length||a.summary.recommendationIds.length!==a.recommendations.length||a.recommendations.some(r=>!a.summary.recommendationIds.includes(r.id)))issue('Summary must reference every recommendation once');
- if(a.revisedAt&&(!a.publishedAt||a.revisedAt<a.publishedAt))issue('Revision precedes publication');
+ if(a.revisedAt&&a.publishedAt&&a.revisedAt<a.publishedAt)issue('Revision precedes publication');
  if(a.revisedAt&&!a.revisionHistory.some(r=>r.date===a.revisedAt))issue('Revision history missing');
  if(a.sources.some(s=>s.checkedAt>a.lastEvidenceCheckedAt))issue('Evidence check date inconsistent');
 });

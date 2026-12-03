@@ -1,3 +1,4 @@
+import { rollingSelection, validDay } from './rolling-cycle.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { digest, validateRelease } from './release-policy.mjs';
 
@@ -14,6 +15,13 @@ function tuesday(cycle) {
 export function weeklyReservationKey({ cycle, stage, reviewSlot }) {
   const singleStages = ['select', 'topic-review', 'rank', 'release', 'outcome'];
   const reviewStages = ['article', 'article-review'];
+  if (typeof cycle === 'string' && cycle.startsWith('rolling-')) {
+    const selection = rollingSelection(cycle);
+    if (stage === 'outcome' && reviewSlot === 0) return cycle + '/outcome';
+    const match = /^(codex|claude)\/(\d{4}-\d{2}-\d{2})$/.exec(stage);
+    if (!match || reviewSlot !== 0 || !validDay(match[2]) || match[2] < selection) throw new Error('Invalid rolling stage');
+    return cycle + '/' + stage;
+  }
   tuesday(cycle);
   if (singleStages.includes(stage) && reviewSlot === 0) return `${cycle}/${stage}`;
   if (reviewStages.includes(stage) && Number.isInteger(reviewSlot) && reviewSlot >= 1 && reviewSlot <= 4) {
@@ -25,11 +33,19 @@ export function weeklyReservationKey({ cycle, stage, reviewSlot }) {
 // The caller must verify receipt provenance and fetch the candidate bytes
 // from the specified Git head before calling this content check.
 export function assertWeeklyRelease({ candidate, releaseSlot, bytes, receipts }) {
-  const monday = tuesday(candidate.cycle);
-  monday.setUTCDate(monday.getUTCDate() + 6);
-  if (candidate.publishedAt !== monday.toISOString().slice(0, 10) || releaseSlot?.stage !== 'release' || candidate.cycle !== releaseSlot.cycle ||
+  const rolling = candidate.cycle?.startsWith('rolling-');
+  if (rolling) {
+    if (!validDay(candidate.publishedAt) || candidate.publishedAt < rollingSelection(candidate.cycle)) {
+      throw new Error('Invalid rolling publication date');
+    }
+  } else {
+    const monday = tuesday(candidate.cycle);
+    monday.setUTCDate(monday.getUTCDate() + 6);
+    if (candidate.publishedAt !== monday.toISOString().slice(0, 10)) throw new Error('Invalid Monday publication date');
+  }
+  if (releaseSlot?.stage !== 'release' || candidate.cycle !== releaseSlot.cycle ||
       candidate.publishedAt !== releaseSlot.date || typeof candidate.head !== 'string' || !sha.test(candidate.head)) {
-    throw new Error('Candidate does not match the Monday release slot');
+    throw new Error('Candidate does not match the Monday or rolling release slot');
   }
   if (!Number.isInteger(candidate.reviewSlot) || candidate.reviewSlot < 1 || candidate.reviewSlot > 4 ||
       !Number.isInteger(candidate.correctionRounds) || candidate.correctionRounds < 0 ||
@@ -68,6 +84,7 @@ export function assertWeeklyRelease({ candidate, releaseSlot, bytes, receipts })
     if (![receipt.articleScore, receipt.coverScore].every((score) => Number.isFinite(score) && score >= 9 && score <= 10)) {
       throw new Error(`${role} article and cover scores must both be at least 9/10`);
     }
+    if (rolling && receipt.meaningfulImprovement !== 'none') throw new Error('Editorial improvement decision outstanding');
     if (!Array.isArray(receipt.findings) || receipt.findings.some((finding) =>
       !['blocker', 'important', 'minor'].includes(finding?.severity) ||
       !['open', 'resolved'].includes(finding?.status) ||
@@ -88,7 +105,7 @@ export function validateWeeklyRelease(evidence, existing, articlePath, baseRecor
       candidate.paths.shareCover !== 'public' + article.mainImage?.shareSrc) {
     throw new Error('Weekly intent does not match the article and its image paths');
   }
-  if (candidate.reviewSlot >= 4) throw new Error('No technical review slot remains');
+  if (!candidate.cycle.startsWith('rolling-') && candidate.reviewSlot >= 4) throw new Error('No technical review slot remains');
   const recordPaths = ['editorial/publications.json', 'editorial/reviews.json'];
   if (!isDeepStrictEqual([...changedAfterReview].sort(), recordPaths)) {
     throw new Error('Only publication and review records may change after editorial review');
@@ -99,6 +116,7 @@ export function validateWeeklyRelease(evidence, existing, articlePath, baseRecor
   if (!isDeepStrictEqual(existing.publications.slice(0, -1), baseRecords.publications) ||
       !isDeepStrictEqual(existing.reviews.slice(0, -1), baseRecords.reviews) ||
       !publication || !review || !review.id || baseRecords.reviews.some(({ id }) => id === review.id) ||
+      (candidate.cycle.startsWith('rolling-') && publication.cycle !== candidate.cycle) ||
       publication.articleId !== candidate.articleId || publication.state !== 'published' ||
       publication.publishedAt !== candidate.publishedAt || publication.reviewId !== review.id ||
       review.articleId !== candidate.articleId || review.reviewedCommit !== candidate.head ||

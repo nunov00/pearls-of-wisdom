@@ -64,3 +64,20 @@ test('Zurich summer and winter dispatches detect an ambiguous outcome for the pr
     assert.equal(await f.run(now, true), 'would report missing or ambiguous closure for ' + cycle);
   }
 });
+
+test('daily watchdog handles delayed activation, inactivity, overlap and overdue decisions', async () => {
+  const f = fixture();
+  f.add({ type: 'activation', firstCycle: '2026-11-17' });
+  f.add({ type: 'outcome', key: '2026-12-01/outcome', outcome: 'published' });
+  assert.equal(await f.run('2026-12-15T07:00Z'), 'cycle closed');
+  f.add({ type: 'rolling-activation', firstDay: '2026-12-16' });
+  f.add({ type: 'start', key: 'rolling-2026-12-16/codex/2026-12-16' });
+  assert.match(await f.run('2026-12-19T07:00Z', true), /No Codex activity/);
+  f.add({ type: 'start', key: 'rolling-2026-12-16/codex/2026-12-30' });
+  assert.match(await f.run('2026-12-30T07:00Z', true), /finish decision/);
+  f.add({ type: 'finish-decision', key: 'rolling-2026-12-16/finish', date: '2026-12-30', nextStep: 'Verify deployment' });
+  assert.equal(await f.run('2026-12-30T07:00Z'), 'rolling ledger healthy');
+  f.add({ type: 'start', key: 'rolling-2026-12-30/codex/2026-12-30' });
+  assert.equal(await f.run('2026-12-31T07:00Z'), 'incident created in #22');
+  assert.match(f.incidents[0].body, /Overlapping selections/);
+});
