@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 1,
+  "id": "005-photo-recovery",
+  "slug": "recover-your-phone-photos",
+  "title": "Could you recover your photos if your phone disappeared?",
+  "description": "Check what reached the cloud, keep a separate copy and make sure it opens.",
+  "category": "Everyday life",
+  "keywords": [
+    "photos",
+    "backup",
+    "photo recovery",
+    "iCloud Photos",
+    "Google Photos"
+  ],
+  "goal": "Check whether important photos could be recovered after a phone is lost.",
+  "audience": "For adults who can still access their phone and use iCloud Photos or Google Photos. This is a preparation guide for personal photos and videos.",
+  "assumptions": "You can sign in today. If you have one phone, use its browser and compatible external storage for a small test. Software and storage options vary.",
+  "introduction": "Delete a photo on one device and iCloud Photos can remove it from your other devices too. If your phone disappeared tomorrow, which pictures could you still open? Pick ten favourites and find out while you still have the phone.",
+  "publishedAt": "2026-12-07",
+  "revisedAt": null,
+  "lastEvidenceCheckedAt": "2026-12-02",
+  "selection": {
+    "basis": "foundations",
+    "rationale": "Checking the online library exposes gaps, a separate copy protects against synced deletion, and opening the exported files tests whether the copy is usable. Together they address different failures.",
+    "alternatives": [
+      {
+        "candidate": "Buy another cloud plan",
+        "reason": "More space can help uploads finish. It does not by itself make a separate copy or prove you can open one."
+      },
+      {
+        "candidate": "Export your whole library before doing anything else",
+        "reason": "A small test is easier to finish and can reveal problems before a large export. Expand to the full library if that is what you need to protect."
+      }
+    ]
+  },
+  "recommendations": [
+    {
+      "id": "check",
+      "heading": "Check what’s already online",
+      "whatToDo": "Open your photo library in a browser and look for a photo from this week, an old favourite and a short video.",
+      "whyItMatters": "A gallery on your phone can show pictures that haven’t finished uploading.",
+      "consequence": "If an item only exists on the phone, losing the phone can take that item with it.",
+      "action": "While you can still sign in, open iCloud Photos or Google Photos in a browser. Use another device if one is available. Confirm that each sample opens and that the video plays.",
+      "details": "If a recent item is missing, check the account and upload status first. Google Photos can back up selected Android folders, so a screenshot or downloaded photo may behave differently from a camera photo. If you only have your phone, checking the web library can still show what reached the service. Prepare a way to sign in when that phone is gone before you rely on the online copy.",
+      "overview": {
+        "heading": "Check what’s already online",
+        "description": "Find out what actually reached your photo service."
+      },
+      "claimIds": [
+        "check-benefit",
+        "check-consequence"
+      ]
+    },
+    {
+      "id": "copy",
+      "heading": "Keep a separate copy",
+      "whatToDo": "Copy a few photos and videos you couldn’t replace to a drive outside your synced photo library.",
+      "whyItMatters": "A separate copy can survive a deletion that spreads across synced devices.",
+      "consequence": "When both screens show the same synced library, a second screen doesn’t give you a second copy.",
+      "action": "Start with ten favourites. On an iPhone, Apple documents exporting unmodified originals from Photos to a compatible external drive. On Android, if the original files are still on the phone, Files by Google can copy them to compatible USB storage.",
+      "details": "On an iPhone with optimised storage, follow Apple’s instructions to download the originals before exporting. If you have a computer, you can also download selected items there and copy them to a folder outside the synced library. In Google Photos, check the backup quality of the items first. Storage saver can compress, resize or change the format, so downloading that version won’t restore detail the upload discarded. Use an original still available on your phone or another drive if you want full quality. For photos from shared albums, first check that you actually have a copy you can export.",
+      "overview": {
+        "heading": "Keep a separate copy",
+        "description": "Give the photos you care about a second home."
+      },
+      "claimIds": [
+        "copy-benefit",
+        "copy-consequence"
+      ]
+    },
+    {
+      "id": "verify",
+      "heading": "Open the copy you’d use",
+      "whatToDo": "Open a few exported photos and play a video directly from the drive. Leave the phone library untouched.",
+      "whyItMatters": "This checks whether you can see and use the files you meant to save.",
+      "consequence": "A folder full of filenames can hide an incomplete export or a video that won’t play.",
+      "action": "Use Files or your computer’s file browser to find the copy on the drive. Open an older photo, a recent one and a video. If possible, test on a different device. Then disconnect the drive and keep it somewhere separate from the phone.",
+      "details": "If one file won’t open, check whether you copied the right file and whether your viewer supports the format. Recopy it if needed, then test again. If dates, captions or albums matter to you, inspect them separately. A downloaded file can have a new file timestamp, and some exported metadata may be saved alongside the file. A sample tells you whether those files open. For a full library, also check that the folders or albums you expected are present. You never need to delete or move originals to test the copy.",
+      "overview": {
+        "heading": "Open the copy you’d use",
+        "description": "Make sure the saved files open before you need them."
+      },
+      "claimIds": [
+        "verify-benefit",
+        "verify-consequence"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "check-benefit",
+      "kind": "benefit",
+      "text": "A web library and upload status can identify items available to the account outside the phone’s local gallery.",
+      "sourceIds": [
+        "google-backup",
+        "apple-sync"
+      ],
+      "basis": "guideline",
+      "strength": "consensus-based",
+      "strengthRationale": "Provider documentation supports the stated behaviour within the named service."
+    },
+    {
+      "id": "check-consequence",
+      "kind": "consequence",
+      "text": "A local-only item is outside the scope of the cloud library.",
+      "sourceIds": [
+        "google-backup"
+      ],
+      "basis": "editorial",
+      "strength": "limited",
+      "strengthRationale": "Practical inference from provider documentation. No live recovery test or measured effect."
+    },
+    {
+      "id": "copy-benefit",
+      "kind": "benefit",
+      "text": "An external export can hold a copy outside the synced library.",
+      "sourceIds": [
+        "apple-export",
+        "google-usb"
+      ],
+      "basis": "guideline",
+      "strength": "consensus-based",
+      "strengthRationale": "Provider documentation supports the stated behaviour within the named service."
+    },
+    {
+      "id": "copy-consequence",
+      "kind": "consequence",
+      "text": "iCloud Photos can propagate deletion, and a Google Photos copy may reflect Storage saver compression.",
+      "sourceIds": [
+        "apple-sync",
+        "google-quality"
+      ],
+      "basis": "guideline",
+      "strength": "consensus-based",
+      "strengthRationale": "Provider documentation supports the stated behaviour within the named service."
+    },
+    {
+      "id": "verify-benefit",
+      "kind": "benefit",
+      "text": "Opening sampled files can reveal a missing or unusable copy before it is needed.",
+      "sourceIds": [
+        "google-download"
+      ],
+      "basis": "editorial",
+      "strength": "limited",
+      "strengthRationale": "Practical inference from provider documentation. No live recovery test or measured effect."
+    },
+    {
+      "id": "verify-consequence",
+      "kind": "consequence",
+      "text": "Opening some files does not verify an entire archive or its accompanying metadata.",
+      "sourceIds": [
+        "google-export",
+        "google-download"
+      ],
+      "basis": "editorial",
+      "strength": "limited",
+      "strengthRationale": "Practical inference from provider documentation. No live recovery test or measured effect."
+    }
+  ],
+  "sources": [
+    {
+      "id": "apple-sync",
+      "title": "Set up and use iCloud Photos",
+      "organisation": "Apple",
+      "url": "https://support.apple.com/en-mide/108782",
+      "checkedAt": "2026-12-02",
+      "access": "checked",
+      "section": "Sync, deletion and backup copies",
+      "support": "Edits and deletions propagate between devices. iCloud Backup does not duplicate iCloud Photos.",
+      "limitations": "Applies when iCloud Photos is enabled."
+    },
+    {
+      "id": "apple-export",
+      "title": "Archive or make copies of the information you store in iCloud",
+      "organisation": "Apple",
+      "url": "https://support.apple.com/en-us/108306",
+      "checkedAt": "2026-12-02",
+      "access": "checked",
+      "section": "Photos and videos, including iPhone export",
+      "support": "Documents export of unmodified originals to compatible external storage.",
+      "limitations": "Check storage availability and whether the originals are downloadable."
+    },
+    {
+      "id": "google-quality",
+      "title": "Choose the backup quality of your photos and videos",
+      "organisation": "Google",
+      "url": "https://support.google.com/photos/answer/6220791?hl=en",
+      "checkedAt": "2026-12-02",
+      "access": "checked",
+      "section": "Storage saver and backup details",
+      "support": "Documents possible compression, resizing and format changes and how to check quality.",
+      "limitations": "An export cannot undo compression on upload."
+    },
+    {
+      "id": "google-download",
+      "title": "Download photos or videos to your device",
+      "organisation": "Google",
+      "url": "https://support.google.com/photos/answer/7652919?hl=en",
+      "checkedAt": "2026-12-02",
+      "access": "checked",
+      "section": "Download individual files, export and timestamps",
+      "support": "Documents local downloads, playback advice and changed file timestamps.",
+      "limitations": "The page describes the computer route. It does not promise an original-quality cloud copy."
+    },
+    {
+      "id": "google-backup",
+      "title": "Back up photos and videos",
+      "organisation": "Google",
+      "url": "https://support.google.com/photos/answer/6193313?hl=en",
+      "checkedAt": "2026-12-02",
+      "access": "checked",
+      "section": "Check backup, choose device folders",
+      "support": "Documents upload status and which Android folders can be backed up.",
+      "limitations": "Folders and upload settings differ by device and account."
+    },
+    {
+      "id": "google-usb",
+      "title": "Use USB storage devices",
+      "organisation": "Google",
+      "url": "https://support.google.com/files/answer/9301516?hl=en",
+      "checkedAt": "2026-12-02",
+      "access": "checked",
+      "section": "Copy files to USB storage",
+      "support": "Documents copying existing Android files to a connected drive.",
+      "limitations": "Requires compatible storage and a local file."
+    },
+    {
+      "id": "google-export",
+      "title": "How to download your Google data",
+      "organisation": "Google",
+      "url": "https://support.google.com/accounts/answer/3024190?hl=en",
+      "checkedAt": "2026-12-02",
+      "access": "checked",
+      "section": "Export options and metadata",
+      "support": "Documents archive exports and separate metadata files for some Google Photos data.",
+      "limitations": "A downloaded archive is not a tested library restore."
+    }
+  ],
+  "limitations": "Provider behaviour varies. This guide uses official documentation, without live tests on personal accounts or phones. A sample can help you check a copy. It cannot prove that an entire library, account, album structure or editing history can be restored.",
+  "revisionHistory": [],
+  "relatedIds": [
+    "004-email-protection"
+  ],
+  "summary": {
+    "title": "Could you recover your photos if your phone disappeared?",
+    "recommendationIds": [
+      "check",
+      "copy",
+      "verify"
+    ]
+  },
+  "mainImage": {
+    "src": "/figures/photo-recovery-main-v1.webp",
+    "shareSrc": "/figures/photo-recovery-main-v1.jpg",
+    "alt": "A hand slides a printed coastal photo towards an external drive beside a phone showing the same photo."
+  }
+}

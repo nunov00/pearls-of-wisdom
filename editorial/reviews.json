@@ -458,5 +458,48 @@
         "detail": "The article omits an optional comparison of the relative security of SMS and app- or passkey-based sign-in."
       }
     ]
+  },
+  {
+    "id": "photo-recovery-review-1-20261202",
+    "articleId": "005-photo-recovery",
+    "author": "Codex (OpenAI)",
+    "reviewer": "Claude (Anthropic)",
+    "reviewedCommit": "74bbcf3b610893ba8bfbc42ffc46a43183ee9b75",
+    "articleSha256": "397ebaa239a91354fe58dcf66f54a4b7b35f43a075c9214aef5be07aec010b26",
+    "correctionRounds": 0,
+    "decision": "ready",
+    "authorScore": 9,
+    "reviewerScore": 9,
+    "reviewUrl": "https://github.com/nunov00/pearls-of-wisdom/issues/58#issuecomment-7346762889",
+    "illustrationSha256": {
+      "public/figures/photo-recovery-main-v1.webp": "df7e9ba43d4578df6bd4fab9de60ed49176a1df52caf00d311b178746adb52a9",
+      "public/figures/photo-recovery-main-v1.jpg": "7cd39928084f406134f60597e1615f6c99d38982a339751b99f600ed3941569b"
+    },
+    "findings": [
+      {
+        "id": "sign-in-without-the-phone",
+        "severity": "minor",
+        "status": "open",
+        "detail": "Link the email guide inline, or name the concrete sign-in check, where idea 1 says to prepare a way to sign in once the phone is gone."
+      },
+      {
+        "id": "android-one-device-route",
+        "severity": "minor",
+        "status": "open",
+        "detail": "No stated Android route for a one-phone reader whose originals were cleared from the phone; the cited Google download page covers the computer route only."
+      },
+      {
+        "id": "icloud-download-originals-space",
+        "severity": "minor",
+        "status": "open",
+        "detail": "Apple's iPhone export starts with Download and Keep Originals for the whole library, which can fill the phone; add a note or point to the iCloud.com route for a few items."
+      },
+      {
+        "id": "shared-albums-quality",
+        "severity": "minor",
+        "status": "open",
+        "detail": "State that Apple Shared Album copies may not be full resolution and do not keep comments."
+      }
+    ]
   }
 ]
