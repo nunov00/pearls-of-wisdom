@@ -1,4 +1,4 @@
-import { rollingStart, lastWeeklyCycle } from './rolling-cycle.mjs';
+import { rollingStart, lastWeeklyCycle, rollingIncident, rollingStatus } from './rolling-cycle.mjs';
 import { readWeeklyLedger } from './release-weekly-ledger.mjs';
 import { weeklyReservationKey } from './release-weekly-policy.mjs';
 
@@ -12,28 +12,42 @@ const pauseLabel = 'publication-paused';
 export async function checkWeeklyClosure({ github, repo, instant = new Date(), dryRun = false }) {
   const parts = Object.fromEntries(clock.formatToParts(instant).map(({ type, value }) => [type, value]));
   const date = new Date(parts.year + '-' + parts.month + '-' + parts.day + 'T00:00:00Z');
-  if (date.getUTCDay() !== 2 || parts.hour + ':' + parts.minute < '07:30') return 'outside watchdog window';
-  date.setUTCDate(date.getUTCDate() - 7);
-  const cycle = date.toISOString().slice(0, 10);
-  const key = weeklyReservationKey({ cycle, stage: 'outcome', reviewSlot: 0 });
-
+  const today = date.toISOString().slice(0, 10);
+  if (parts.hour + ':' + parts.minute < '07:30') return 'outside watchdog window';
   const comments = await github.paginate(github.rest.issues.listComments, {
     ...repo, issue_number: 58, per_page: 100,
   });
   const entries = readWeeklyLedger(comments, repo.owner);
   const activation = entries.filter(({ type }) => type === 'activation').at(-1);
-  if (rollingStart(entries) && cycle > lastWeeklyCycle) return 'daily production reconciles active article';
-  if (!activation) return 'production inactive';
-  weeklyReservationKey({ cycle: activation.firstCycle, stage: 'select', reviewSlot: 0 });
-  if (cycle < activation.firstCycle) return 'no prior production cycle';
-  const outcomes = entries.filter((entry) => entry.type === 'outcome' && entry.key === key && entry.commentId > activation.commentId);
-  if (outcomes.length === 1 && closedOutcomes.includes(outcomes[0].outcome)) return 'cycle closed';
-
-  const marker = '<!-- pearls-weekly-watchdog:' + cycle + ' -->';
+  const firstDay = rollingStart(entries);
+  let reason;
+  let marker;
+  if (firstDay && today >= firstDay) {
+    try {
+      reason = rollingIncident(rollingStatus(entries, firstDay, today), today);
+    } catch (error) {
+      reason = error.message;
+    }
+    if (!reason) return 'rolling ledger healthy';
+    marker = '<!-- pearls-rolling-watchdog:' + reason + ' -->';
+  } else {
+    if (date.getUTCDay() !== 2) return 'outside watchdog window';
+    if (!activation) return 'production inactive';
+    weeklyReservationKey({ cycle: activation.firstCycle, stage: 'select', reviewSlot: 0 });
+    date.setUTCDate(date.getUTCDate() - 7);
+    const prior = date.toISOString().slice(0, 10);
+    const cycle = prior > lastWeeklyCycle ? lastWeeklyCycle : prior;
+    if (cycle < activation.firstCycle) return 'no prior production cycle';
+    const key = weeklyReservationKey({ cycle, stage: 'outcome', reviewSlot: 0 });
+    const outcomes = entries.filter(e => e.type === 'outcome' && e.key === key && e.commentId > activation.commentId);
+    if (outcomes.length === 1 && closedOutcomes.includes(outcomes[0].outcome)) return 'cycle closed';
+    reason = 'missing or ambiguous closure for ' + cycle;
+    marker = '<!-- pearls-weekly-watchdog:' + cycle + ' -->';
+  }
   const issues = await github.paginate(github.rest.issues.listForRepo, { ...repo, state: 'all', per_page: 100 });
   const incident = issues.find((issue) => !issue.pull_request && issue.body?.includes(marker));
   if (incident) return 'incident already recorded in #' + incident.number;
-  if (dryRun) return 'would report missing or ambiguous closure for ' + cycle;
+  if (dryRun) return 'would report ' + reason;
 
   try {
     await github.rest.issues.getLabel({ ...repo, name: pauseLabel });
@@ -44,9 +58,8 @@ export async function checkWeeklyClosure({ github, repo, instant = new Date(), d
   }
   const { data } = await github.rest.issues.create({
     ...repo,
-    title: 'Pearls weekly cycle needs reconciliation (' + cycle + ')',
-    body: marker + '\n\nThe weekly ledger (#58) has no single valid terminal outcome for the cycle that began on ' +
-      cycle + '. Reconcile the release and deployment before clearing the pause.',
+    title: 'Pearls production needs reconciliation',
+    body: marker + '\n\nLedger #58: ' + reason + '. Reconcile the article and deployment before clearing the pause.',
     labels: [pauseLabel],
     assignees: [repo.owner],
   });

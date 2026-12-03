@@ -3,7 +3,7 @@ name: Pearls weekly closure watchdog
 on:
   schedule:
     # 07:30 Zurich in winter, 08:30 in summer. Both precede the next slot.
-    - cron: '30 6 * * 2'
+    - cron: '30 6 * * *'
   workflow_dispatch:
     inputs:
       check_at:

@@ -29,7 +29,8 @@ function fixture(rolling = false) {
   if (rolling) {
     pr.head.ref = 'rolling-article/2026-12-09/article';
     ledger.unshift(entry(1, { type: 'outcome', key: '2026-12-01/outcome', outcome: 'published' }),
-      entry(2, { type: 'rolling-activation', firstDay: '2026-12-08' }));
+      entry(2, { type: 'rolling-activation', firstDay: '2026-12-08' }),
+      entry(3, { type: 'start', key: 'rolling-2026-12-09/codex/2026-12-09' }));
   }
   for (const [role, provider] of [['author', 'codex'], ['reviewer', 'claude']]) {
     ledger.push(entry(ledger.length + 10, { ...request, ...(rolling && { meaningfulImprovement: 'none' }), type: 'receipt', requestId: 10, role, provider,
@@ -140,4 +141,14 @@ test('rolling article qualifies on its fourth review and releases only on the ve
   assert.equal(await f.run(false, '2026-12-12'), 'success');
   f.pr.head.ref = 'weekly-article/example';
   assert.equal(await f.run(), 'failure');
+});
+
+test('a previous open article blocks a rolling release until it is reconciled', async () => {
+  const f = fixture(true);
+  f.ledger.splice(2, 0, entry(21, {type:'start', key:'rolling-2026-12-08/codex/2026-12-08'}));
+  assert.equal(await f.run(false, '2026-12-12'), 'failure');
+  f.ledger.push(entry(22, {type:'outcome', key:'rolling-2026-12-08/outcome', outcome:'deferred'}));
+  f.publication.publishedAt = '2026-12-13';
+  assert.equal(await f.run(false, '2026-12-12'), 'failure');
+  assert.equal(await f.run(false, '2026-12-13'), 'success');
 });

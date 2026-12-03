@@ -1,4 +1,4 @@
-import { rollingStart, rollingSelection } from './rolling-cycle.mjs';
+import { rollingStart, rollingSelection, rollingStatus } from './rolling-cycle.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'yaml';
 import { digest, validateRelease } from './release-policy.mjs';
@@ -148,6 +148,10 @@ async function checkPullRequest(github, core, repoArgs, trustedBase, number, ins
         const firstDay = rollingStart(entries);
         const selected = rollingSelection(candidate.cycle);
         const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(instant);
+        const active = firstDay && rollingStatus(entries, firstDay, now).open;
+        if (active?.length !== 1 || active[0].cycle !== candidate.cycle) {
+          throw new Error('Candidate must be the only active rolling selection');
+        }
         if (!firstDay || selected < firstDay || selected > now ||
             pr.head.ref !== 'rolling-article/' + selected + '/' + candidate.articleId) {
           throw new Error('Rolling release does not match its activation, branch or dispatch date');

@@ -41,3 +41,48 @@ export function dailyAction(state, today) {
   if (age >= 10 && !state.finishDecision) return 'decide-finish-or-park';
   return state.stage;
 }
+
+export function rollingStatus(entries, firstDay, today) {
+  const cycles = new Map();
+  let lastActivity = firstDay;
+  for (const entry of entries) {
+    if (!entry.key?.startsWith('rolling-')) continue;
+    const [cycle, action, day] = entry.key.split('/');
+    const selected = rollingSelection(cycle);
+    if (selected < firstDay || selected > today) throw new Error('Invalid selection ' + cycle);
+    if (entry.type === 'start' && action === 'codex') {
+      if (!validDay(day) || day < selected || day > today) throw new Error('Invalid activity for ' + cycle);
+      if (!cycles.has(cycle)) cycles.set(cycle, { cycle, selected, lastDay: day });
+      const state = cycles.get(cycle);
+      if (state.closed) throw new Error('Activity after closure for ' + cycle);
+      if (day > state.lastDay) state.lastDay = day;
+      if (day > lastActivity) lastActivity = day;
+    }
+    if (entry.type === 'outcome' || entry.type === 'finish-decision') {
+      const state = cycles.get(cycle);
+      if (!state || state.closed) throw new Error('Unmatched or duplicate decision for ' + cycle);
+      if (entry.type === 'outcome') {
+        if (entry.key !== cycle + '/outcome' || !['deferred', 'published'].includes(entry.outcome)) {
+          throw new Error('Invalid terminal outcome for ' + cycle);
+        }
+        state.closed = true;
+      } else {
+        if (entry.key !== cycle + '/finish' || !validDay(entry.date) || entry.date < selected ||
+            entry.date > today || !entry.nextStep?.trim()) throw new Error('Invalid finish decision for ' + cycle);
+        state.finishDate = entry.date;
+      }
+    }
+  }
+  return { open: [...cycles.values()].filter(state => !state.closed), lastActivity };
+}
+
+export function rollingIncident({ open, lastActivity }, today) {
+  if (open.length > 1) return 'Overlapping selections ' + open.map(s => s.cycle).join(', ');
+  const age = day => (Date.parse(today) - Date.parse(day)) / 86400000;
+  if (age(lastActivity) > 2) return 'No Codex activity since ' + lastActivity;
+  const current = open[0];
+  if (current && age(current.selected) >= 14 && (!current.finishDate || age(current.finishDate) > 2)) {
+    return 'Missing current finish decision for ' + current.cycle;
+  }
+  return null;
+}
