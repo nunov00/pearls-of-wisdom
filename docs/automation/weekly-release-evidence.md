@@ -1,5 +1,7 @@
 # Monday release evidence and cycle records
 
+The [daily production contract](daily-production.md) governs new selections after the 1 December weekly cycle and verified handover in #58.
+
 This contract is for implementation and review. It does not activate publishing or replace the existing manual release policy.
 
 Use one scheduled Codex task for all seven weekly dispatches from the [Monday design](weekly-production-design.md). Claude uses one separate reviewer routine. The Tuesday watchdog runs in GitHub Actions.

@@ -1,5 +1,7 @@
 # Weekly production operating contract
 
+The [daily production contract](daily-production.md) governs new selections after the 1 December weekly cycle and verified handover in #58.
+
 Owner decisions of 7–8 November 2026 approved manager-led weekly production and Monday publication with independent Claude review. On 18 November the Owner requested completion of testing and activation in one session. This contract implements those decisions within Standard governance. The dated November trial is historical.
 
 ## Activation

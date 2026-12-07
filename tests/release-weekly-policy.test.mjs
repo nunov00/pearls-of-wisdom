@@ -89,3 +89,15 @@ test('rejects invalid cycle dates, non-Monday release dates and mismatched recei
   assert.throws(() => assertWeeklyRelease({ ...evidence, receipts: [{ ...author, hashes: {} }, reviewer] }), /stale/);
   assert.throws(() => assertWeeklyRelease({ ...evidence, receipts: [author, { ...reviewer, paths: {} }] }), /stale/);
 });
+
+test('rolling releases bind the selection and both improvement decisions, including on Saturday', () => {
+  const cycle = 'rolling-2026-12-09';
+  const publishedAt = '2026-12-12';
+  const updated = { ...evidence, candidate: { ...candidate, cycle, publishedAt },
+    releaseSlot: { stage: 'release', cycle, date: publishedAt },
+    receipts: evidence.receipts.map(r => ({ ...r, cycle, meaningfulImprovement: 'none' })) };
+  assert.doesNotThrow(() => assertWeeklyRelease(updated));
+  updated.receipts[1].meaningfulImprovement = 'clarify the example';
+  assert.throws(() => assertWeeklyRelease(updated), /improvement/);
+  assert.throws(() => weeklyReservationKey({cycle, stage: 'claude/2026-12-08', reviewSlot: 0}));
+});
